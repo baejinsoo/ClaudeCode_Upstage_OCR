@@ -1,1 +1,202 @@
-[]
+[
+  {
+    "id": "7bb4b7fe-79f0-4b94-b666-84e6c98fc992",
+    "created_at": "2026-04-15T06:35:58.318969+00:00",
+    "store_name": "GS25성내동원점",
+    "receipt_date": "2026-01-15",
+    "receipt_time": null,
+    "category": "편의점",
+    "items": [
+      {
+        "name": "CLOOP애사비0G",
+        "quantity": 1,
+        "unit_price": 2500,
+        "total_price": 2500
+      },
+      {
+        "name": "도도나쵸어니언",
+        "quantity": 1,
+        "unit_price": 1500,
+        "total_price": 1500
+      }
+    ],
+    "subtotal": 4000,
+    "discount": 0,
+    "tax": 363,
+    "total_amount": 4000,
+    "payment_method": "신용카드",
+    "raw_image_path": "uploads/GS25편의점_영수증.pdf"
+  },
+  {
+    "id": "9ef49574-0bcb-4549-99d4-76b14b164269",
+    "created_at": "2026-04-15T07:18:53.842844+00:00",
+    "store_name": "에프알엘코리아(주) 압정메세나폴리스점",
+    "receipt_date": "2022-04-09",
+    "receipt_time": "14:10",
+    "category": "의류",
+    "items": [
+      {
+        "name": "M감탄팬츠(세트업)",
+        "quantity": 1,
+        "unit_price": 49900,
+        "total_price": 49900
+      },
+      {
+        "name": "W감탄팬즈(세트업)",
+        "quantity": 1,
+        "unit_price": 49900,
+        "total_price": 49900
+      },
+      {
+        "name": "워 DRY-EX크루넥크를T",
+        "quantity": 1,
+        "unit_price": 19900,
+        "total_price": 19900
+      },
+      {
+        "name": "K ORY-EX크루넥크롤T",
+        "quantity": 1,
+        "unit_price": 19900,
+        "total_price": 19900
+      },
+      {
+        "name": "줌이 쇼핑백",
+        "quantity": 1,
+        "unit_price": 100,
+        "total_price": 100
+      }
+    ],
+    "subtotal": 127000,
+    "discount": 0,
+    "tax": 12700,
+    "total_amount": 139700,
+    "payment_method": "미확인",
+    "raw_image_path": "uploads/06_uniqlo.png"
+  },
+  {
+    "id": "03cf1186-c178-4d26-83cb-b2e7f1f35337",
+    "created_at": "2026-04-15T07:19:38.099897+00:00",
+    "store_name": "STARBUCKS",
+    "receipt_date": "2022-09-26",
+    "receipt_time": "11:26:31",
+    "category": "카페",
+    "items": [
+      {
+        "name": "G)콜드브루",
+        "quantity": 1,
+        "unit_price": 5400,
+        "total_price": 5400
+      }
+    ],
+    "subtotal": 5400,
+    "discount": 0,
+    "tax": 491,
+    "total_amount": 5891,
+    "payment_method": "현금(지출증빙)",
+    "raw_image_path": "uploads/02_starbucks.png"
+  },
+  {
+    "id": "e8ea9c4d-fb9b-46c4-82ff-1ced5e960a1f",
+    "created_at": "2026-04-15T07:34:40.399558+00:00",
+    "store_name": "미확인",
+    "receipt_date": null,
+    "receipt_time": null,
+    "category": "의료",
+    "items": [
+      {
+        "name": "진찰료",
+        "quantity": 1,
+        "unit_price": 100000,
+        "total_price": 100000
+      },
+      {
+        "name": "입원료",
+        "quantity": 1,
+        "unit_price": 500000,
+        "total_price": 500000
+      },
+      {
+        "name": "식대",
+        "quantity": 1,
+        "unit_price": 300000,
+        "total_price": 300000
+      },
+      {
+        "name": "투약 및 행위료",
+        "quantity": 1,
+        "unit_price": 200000,
+        "total_price": 200000
+      },
+      {
+        "name": "조제료",
+        "quantity": 1,
+        "unit_price": 100000,
+        "total_price": 100000
+      },
+      {
+        "name": "약품비",
+        "quantity": 1,
+        "unit_price": 400000,
+        "total_price": 400000
+      },
+      {
+        "name": "검사료",
+        "quantity": 1,
+        "unit_price": 200000,
+        "total_price": 200000
+      },
+      {
+        "name": "영상진단료",
+        "quantity": 1,
+        "unit_price": 200000,
+        "total_price": 200000
+      },
+      {
+        "name": "재활 및 물리치료료",
+        "quantity": 1,
+        "unit_price": 80000,
+        "total_price": 80000
+      }
+    ],
+    "subtotal": 2100000,
+    "discount": 0,
+    "tax": 0,
+    "total_amount": 2000000,
+    "payment_method": "카드",
+    "raw_image_path": "uploads/09_medical.png"
+  },
+  {
+    "id": "02f0565a-b9f6-485c-9051-fa969ff1f446",
+    "created_at": "2026-04-15T07:35:04.053113+00:00",
+    "store_name": "STARBUCKS",
+    "receipt_date": "2025-10-03",
+    "receipt_time": "08:02",
+    "category": "카페",
+    "items": [
+      {
+        "name": "T)카페라떼 SR2star",
+        "quantity": 1,
+        "unit_price": 4400,
+        "total_price": 4400
+      },
+      {
+        "name": "G)카페라떼 SR2star",
+        "quantity": 1,
+        "unit_price": 5200,
+        "total_price": 5200
+      },
+      {
+        "name": "문1샷",
+        "quantity": 1,
+        "unit_price": 800,
+        "total_price": 800
+      }
+    ],
+    "subtotal": 11800,
+    "discount": 1400,
+    "tax": 946,
+    "total_amount": 10400,
+    "payment_method": "현금(소득공제)",
+    "raw_image_path": "uploads/02_1_starbucks.jpg"
+  }
+]

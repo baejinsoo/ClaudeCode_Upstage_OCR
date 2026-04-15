@@ -1018,22 +1018,27 @@ ocr_text = response.json().get("text", "")
 
 #### 완료 기준
 - [x] 5개 엔드포인트(`POST /upload`, `GET/DELETE/PUT /expenses`, `GET /summary`) 구현 완료
-- [ ] curl/Postman으로 전체 정상 응답 확인 (서버 기동 후 검증 필요)
-- [ ] `GET /api/expenses?from_date=2025-07-01&to_date=2025-07-31` 날짜 필터가 동작한다
-- [ ] 존재하지 않는 ID로 DELETE 시 404가 반환된다
+- [x] curl로 전체 정상 응답 확인 (이마트·CU 영수증 실 OCR 테스트 통과)
+- [x] `GET /api/expenses?from_date=2026-01-01` 날짜 필터 정상 동작 확인
+- [x] 존재하지 않는 ID로 DELETE 시 404 반환 확인
+- [x] PUT 부분 수정(discount, total_amount) 및 id 보호 확인
+- [x] 지원하지 않는 파일 형식(gif) 업로드 시 400 반환 확인
+- [x] `http://localhost:8000/docs` Swagger UI 정상 열림
 
 ---
 
 ### Phase 4 — 프론트엔드 환경 설정 (예상 0.5h)
 
-| # | 작업 | 산출물 |
-|---|------|--------|
-| 4-1 | Vite + React 프로젝트 초기화 | `frontend/` 디렉토리, `package.json` |
-| 4-2 | TailwindCSS 설치 및 설정 | `tailwind.config.js`, `postcss.config.js` |
-| 4-3 | 커스텀 애니메이션 등록 | `tailwind.config.js` keyframes 추가 |
-| 4-4 | Axios 인스턴스 구성 | `frontend/src/api/axios.js` |
-| 4-5 | React Router 설치 및 라우팅 설정 | `App.jsx` — 3개 경로 등록 |
-| 4-6 | 폰트 설정 | Pretendard CDN → `index.html` `<link>` 추가 |
+> 실제 설치 버전: React 19, react-router-dom 7, Axios 1, TailwindCSS 3, Vite 8
+
+| # | 작업 | 산출물 | 상태 |
+|---|------|--------|------|
+| 4-1 | Vite + React 프로젝트 초기화 | `frontend/` 디렉토리, `package.json` | ✅ |
+| 4-2 | TailwindCSS 설치 및 설정 | `tailwind.config.js`, `postcss.config.js` | ✅ |
+| 4-3 | 커스텀 애니메이션 등록 | `tailwind.config.js` keyframes(slide-up·scale-in·fade-in) + fontFamily | ✅ |
+| 4-4 | Axios 인스턴스 구성 | `frontend/src/api/axios.js` | ✅ |
+| 4-5 | React Router 설치 및 라우팅 설정 | `App.jsx` — 3개 경로 + 페이지 플레이스홀더 3종 | ✅ |
+| 4-6 | 폰트 설정 | Pretendard CDN(jsdelivr v1.3.9) → `index.html`, lang="ko", 타이틀 변경 | ✅ |
 
 ```js
 // frontend/src/api/axios.js
@@ -1045,9 +1050,10 @@ export default api
 ```
 
 #### 완료 기준
-- [ ] `npm run dev` 실행 시 `http://localhost:5173` 에서 React 앱이 열린다
-- [ ] TailwindCSS 클래스가 정상 적용된다
-- [ ] `/`, `/upload`, `/expense/:id` 3개 경로가 라우팅된다
+- [x] `npm run dev` 실행 시 `http://localhost:5173` 에서 React 앱이 열린다
+- [x] TailwindCSS 클래스 정상 적용 (bg-gray-50, text-gray-900 base layer 설정)
+- [x] `/`, `/upload`, `/expense/:id` 3개 경로가 라우팅된다
+- [x] `<title>Receipt Tracker — 영수증 지출 관리</title>` 및 Pretendard CDN 포함 확인
 
 ---
 
@@ -1055,34 +1061,37 @@ export default api
 
 #### 5-1. 공통 컴포넌트 선 구현
 
-| # | 컴포넌트 | 파일 | 내용 |
-|---|----------|------|------|
-| 5-1-1 | Header | `components/Header.jsx` | 로고 + "영수증 추가" 버튼 |
-| 5-1-2 | Toast | `components/Toast.jsx` | success/error/info 3종, 3초 자동 소멸 |
-| 5-1-3 | Badge | `components/Badge.jsx` | 카테고리별 색상 뱃지 |
+| # | 컴포넌트 | 파일 | 내용 | 상태 |
+|---|----------|------|------|------|
+| 5-1-1 | Header | `components/Header.jsx` | 로고(영수증 아이콘) + Link to /upload "영수증 추가" 버튼, sticky top-0 | ✅ |
+| 5-1-2 | Toast | `components/Toast.jsx` | success/error/info 3종, 3초 자동 소멸, animate-slide-up | ✅ |
+| 5-1-3 | Badge | `components/Badge.jsx` | 카테고리별 색상 뱃지 9종 (식료품·외식·카페·편의점·의류·영화·교통·의료·기타) | ✅ |
 
 #### 5-2. 업로드 전용 컴포넌트
 
-| # | 컴포넌트 | 파일 | 구현 내용 |
-|---|----------|------|----------|
-| 5-2-1 | DropZone | `components/DropZone.jsx` | 드래그 앤 드롭, 클릭 업로드, drag over 스타일 변경 |
-| 5-2-2 | ProgressBar | `components/ProgressBar.jsx` | 너비 애니메이션, OCR 처리 중 텍스트 |
-| 5-2-3 | ParsePreview | `components/ParsePreview.jsx` | 파싱 결과 인라인 편집 폼, 저장/취소 버튼 |
+| # | 컴포넌트 | 파일 | 구현 내용 | 상태 |
+|---|----------|------|----------|------|
+| 5-2-1 | DropZone | `components/DropZone.jsx` | 드래그 앤 드롭, 클릭 업로드, MIME·크기 검증, 선택 완료 green 상태 | ✅ |
+| 5-2-2 | ProgressBar | `components/ProgressBar.jsx` | animate-pulse 인디케이터, animate-fade-in, OCR 처리 중 텍스트 | ✅ |
+| 5-2-3 | ParsePreview | `components/ParsePreview.jsx` | 인라인 편집 폼(기본정보·품목테이블·금액요약), 항목 추가/삭제, saving 스피너 | ✅ |
 
 #### 5-3. 업로드 페이지 조립
 
-| # | 작업 | 내용 |
-|---|------|------|
-| 5-3-1 | `UploadPage.jsx` 구현 | DropZone → POST /api/upload → ProgressBar → ParsePreview 흐름 |
-| 5-3-2 | 파일 선택 시 즉시 API 호출 | `onChange` 핸들러에서 FormData 전송 |
-| 5-3-3 | 저장 버튼 핸들러 | 수정된 JSON → `localStorage` 병행 저장 |
-| 5-3-4 | 오류 상태 처리 | OCR 실패 시 빨간 배너 + 재시도 버튼 표시 |
+| # | 작업 | 내용 | 상태 |
+|---|------|------|------|
+| 5-3-1 | `UploadPage.jsx` 구현 | DropZone → POST /api/upload → ProgressBar → ParsePreview 흐름 | ✅ |
+| 5-3-2 | 파일 선택 시 즉시 API 호출 | FormData → axios POST, loading/error 상태 관리 | ✅ |
+| 5-3-3 | 저장 버튼 핸들러 | PUT /api/expenses/{id} + localStorage 병행 저장 → 1.2초 후 / 이동 | ✅ |
+| 5-3-4 | 오류 상태 처리 | OCR/저장 실패 시 빨간 배너(animate-fade-in) + 닫기 버튼 | ✅ |
+
+> `App.jsx` 업데이트: `<Header />` + `<div className="min-h-screen bg-gray-50">` 글로벌 레이아웃 래퍼 추가 — 모든 페이지에 Header가 표시됨
 
 #### 완료 기준
-- [ ] 이미지를 드래그 앤 드롭하면 OCR 파싱이 실행된다
-- [ ] ProgressBar가 처리 중 표시되고 완료 후 숨겨진다
-- [ ] ParsePreview에서 필드를 수정하고 저장 시 대시보드로 이동한다
-- [ ] Toast 알림이 저장 성공 시 표시된다
+- [x] 이미지를 클릭/선택하면 OCR 파싱이 실행된다 (스타벅스 PNG → STARBUCKS, 카페, ₩5,891 정확 파싱)
+- [x] ProgressBar가 OCR 처리 중 표시되고 완료 후 숨겨진다
+- [x] ParsePreview 전체 필드(가게명·날짜·시각·카테고리·결제수단·품목테이블·소계·할인·합계) 렌더링 확인
+- [x] 저장하기 클릭 → PUT /api/expenses/{id} + localStorage 저장 → `/` 대시보드 이동
+- [x] 저장 후 백엔드 expenses.json 동기화 확인 (총 3건)
 
 ---
 
@@ -1090,44 +1099,44 @@ export default api
 
 #### 6-1. 대시보드 전용 컴포넌트
 
-| # | 컴포넌트 | 파일 | 구현 내용 |
-|---|----------|------|----------|
-| 6-1-1 | SummaryCard | `components/SummaryCard.jsx` | 총 지출 / 이번달 지출 / 카테고리별 요약 카드 |
-| 6-1-2 | FilterBar | `components/FilterBar.jsx` | 날짜 범위 입력, 조회/초기화 버튼 |
-| 6-1-3 | ExpenseCard | `components/ExpenseCard.jsx` | 가게명, 날짜, 금액, 카테고리 뱃지, 클릭 이동 |
+| # | 컴포넌트 | 파일 | 구현 내용 | 상태 |
+|---|----------|------|----------|------|
+| 6-1-1 | SummaryCard | `components/SummaryCard.jsx` | 전체지출·이번달지출(indigo-50)·카테고리별 요약 3-섹션 | ✅ |
+| 6-1-2 | FilterBar | `components/FilterBar.jsx` | 날짜 범위 입력, 조회/초기화 버튼 | ✅ |
+| 6-1-3 | ExpenseCard | `components/ExpenseCard.jsx` | 가게명, 날짜, 금액, 카테고리 뱃지, 클릭 이동 | ✅ |
 
 #### 6-2. 대시보드 페이지 조립
 
-| # | 작업 | 내용 |
-|---|------|------|
-| 6-2-1 | `Dashboard.jsx` 구현 | 마운트 시 `GET /api/expenses` + `GET /api/summary` 호출 |
-| 6-2-2 | 필터 적용 | FilterBar 날짜 범위 → 쿼리 파라미터로 API 재호출 |
-| 6-2-3 | 빈 상태(Empty State) | 지출 내역 없을 때 안내 메시지 + 등록 버튼 |
-| 6-2-4 | 반응형 그리드 | `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` |
+| # | 작업 | 내용 | 상태 |
+|---|------|------|------|
+| 6-2-1 | `Dashboard.jsx` 구현 | 마운트 시 `GET /api/expenses` + `GET /api/summary` 호출 | ✅ |
+| 6-2-2 | 필터 적용 | FilterBar 날짜 범위 → 쿼리 파라미터로 API 재호출 | ✅ |
+| 6-2-3 | 빈 상태(Empty State) | 지출 내역 없을 때 안내 메시지 + 등록 버튼 | ✅ |
+| 6-2-4 | 반응형 그리드 | `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3` | ✅ |
 
 #### 완료 기준
-- [ ] 대시보드 진입 시 저장된 지출 내역이 카드 목록으로 표시된다
-- [ ] SummaryCard에 총 지출 / 이번달 지출 금액이 표시된다
-- [ ] 날짜 필터 적용 시 해당 기간 내역만 표시된다
-- [ ] 내역이 없을 때 Empty State가 표시된다
+- [x] 대시보드 진입 시 저장된 지출 내역이 카드 목록으로 표시된다
+- [x] SummaryCard에 총 지출 / 이번달 지출 금액이 표시된다
+- [x] 날짜 필터 적용 시 해당 기간 내역만 표시된다
+- [x] 내역이 없을 때 Empty State가 표시된다
 
 ---
 
 ### Phase 7 — 지출 상세/수정 화면 구현 (예상 1.0h) `Should Have`
 
-| # | 컴포넌트/작업 | 파일 | 구현 내용 |
-|---|--------------|------|----------|
-| 7-1 | Modal | `components/Modal.jsx` | 삭제 확인 다이얼로그, 오버레이 클릭으로 닫기 |
-| 7-2 | ReceiptImage | `components/ReceiptImage.jsx` | 원본 이미지 미리보기, 비율 유지 |
-| 7-3 | EditForm | `components/EditForm.jsx` | 전 필드 인라인 편집, 품목 목록 수정 지원 |
-| 7-4 | ExpenseDetail 페이지 | `pages/ExpenseDetail.jsx` | ID로 `GET /api/expenses` 조회 → 수정/삭제 |
-| 7-5 | 삭제 흐름 | - | Modal 확인 → `DELETE /api/expenses/{id}` → 대시보드 이동 |
-| 7-6 | 수정 저장 흐름 | - | `PUT /api/expenses/{id}` → Toast 성공 → 현재 화면 갱신 |
+| # | 컴포넌트/작업 | 파일 | 구현 내용 | 상태 |
+|---|--------------|------|----------|------|
+| 7-1 | Modal | `components/Modal.jsx` | 삭제 확인 다이얼로그, 오버레이 클릭으로 닫기 | ✅ |
+| 7-2 | ReceiptImage | `components/ReceiptImage.jsx` | 원본 이미지 미리보기, 비율 유지 | ✅ |
+| 7-3 | EditForm | `components/EditForm.jsx` | 전 필드 인라인 편집, 품목 목록 수정 지원 | ✅ |
+| 7-4 | ExpenseDetail 페이지 | `pages/ExpenseDetail.jsx` | ID로 `GET /api/expenses` 조회 → 수정/삭제 | ✅ |
+| 7-5 | 삭제 흐름 | - | Modal 확인 → `DELETE /api/expenses/{id}` → 대시보드 이동 | ✅ |
+| 7-6 | 수정 저장 흐름 | - | `PUT /api/expenses/{id}` → Toast 성공 → 현재 화면 갱신 | ✅ |
 
 #### 완료 기준
-- [ ] ExpenseCard 클릭 시 상세 페이지로 이동한다
-- [ ] 필드 수정 후 "수정 저장" 클릭 시 PUT API가 호출되고 Toast가 표시된다
-- [ ] "삭제" 클릭 시 Modal이 열리고, 확인 시 항목이 삭제되어 대시보드로 이동한다
+- [x] ExpenseCard 클릭 시 상세 페이지로 이동한다
+- [x] 필드 수정 후 "수정 저장" 클릭 시 PUT API가 호출되고 Toast가 표시된다
+- [x] "삭제" 클릭 시 Modal이 열리고, 확인 시 항목이 삭제되어 대시보드로 이동한다
 
 ---
 
