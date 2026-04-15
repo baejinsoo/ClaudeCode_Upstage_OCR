@@ -1,8 +1,11 @@
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
 load_dotenv()
+
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+
+from backend.routers import upload, expenses, summary
 
 app = FastAPI(
     title="영수증 지출 관리 API",
@@ -18,11 +21,9 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# TODO Phase 2: 라우터 등록
-# from routers import upload, expenses, summary
-# app.include_router(upload.router, prefix="/api")
-# app.include_router(expenses.router, prefix="/api")
-# app.include_router(summary.router, prefix="/api")
+app.include_router(upload.router, prefix="/api")
+app.include_router(expenses.router, prefix="/api")
+app.include_router(summary.router, prefix="/api")
 
 
 @app.get("/")

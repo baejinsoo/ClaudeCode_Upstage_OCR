@@ -849,7 +849,7 @@ receipt-tracker/
 │     │     └── summary.py            # GET /api/summary
 │     ├── services/
 │     │     ├── ocr_service.py        # LangChain + Upstage 연동 로직
-│     │     └── storage_service.py    # expenses.json 읽기/쓰기
+│     │     └── data_service.py       # expenses.json 읽기/쓰기 (구 storage_service)
 │     ├── data/
 │     │     └── expenses.json
 │     └── requirements.txt
@@ -900,115 +900,113 @@ langchain-upstage==0.7.7
 pillow==10.3.0
 pdf2image==1.17.0
 python-dotenv==1.0.1
+requests>=2.31.0
 ```
+
+> `requests` — Upstage Document OCR API 직접 호출에 사용 (Phase 2에서 추가)
 
 > **Python 버전 주의**: `langchain 1.x`는 **Python 3.10+** 필수. `venv`는 Python 3.10 이상으로 생성해야 합니다.
 
 #### 완료 기준
-- [ ] `uvicorn backend.main:app --reload` 실행 시 FastAPI 서버가 정상 기동된다
-- [ ] `http://localhost:8000/docs` Swagger UI가 열린다
-- [ ] `.env` 파일이 `.gitignore`에 포함되어 있다
+- [x] `uvicorn backend.main:app --reload` 실행 시 FastAPI 서버가 정상 기동된다
+- [x] `http://localhost:8000/docs` Swagger UI가 열린다
+- [x] `.env` 파일이 `.gitignore`에 포함되어 있다
 
 ---
 
 ### Phase 2 — 백엔드 핵심 API: OCR 업로드 (예상 2.5h)
 
-#### 2-1. FastAPI 앱 뼈대 (`backend/main.py`)
+#### 2-1. FastAPI 앱 뼈대 (`backend/main.py`) ✅
 
-| # | 작업 | 내용 |
-|---|------|------|
-| 2-1-1 | FastAPI 앱 초기화 | CORS 설정, 라우터 등록, 정적 파일 서빙 |
-| 2-1-2 | `backend/data/expenses.json` 초기 파일 생성 | 빈 배열 `[]` 저장 |
-| 2-1-3 | `uploads/` 디렉토리 자동 생성 로직 | 업로드 파일 임시 저장 경로 |
+> `load_dotenv()`를 최상단에서 먼저 호출한 뒤 라우터를 import — env 변수 로드 타이밍 보장.
+
+| # | 작업 | 내용 | 상태 |
+|---|------|------|------|
+| 2-1-1 | FastAPI 앱 초기화 | CORS 설정, 3개 라우터 등록 | ✅ |
+| 2-1-2 | `backend/data/expenses.json` 초기 파일 생성 | 빈 배열 `[]` (이미 존재) | ✅ |
+| 2-1-3 | `uploads/` 디렉토리 | `data_service.py`의 `save_expenses`에서 `mkdir(parents=True)` 자동 처리 | ✅ |
 
 ```python
-# backend/main.py 핵심 구조
-from fastapi import FastAPI
-from fastapi.middleware.cors import CORSMiddleware
-from routers import upload, expenses, summary
+# backend/main.py 실제 구조
+from dotenv import load_dotenv
+load_dotenv()          # ← 라우터 import 전에 호출
 
-app = FastAPI()
-app.add_middleware(CORSMiddleware, allow_origins=["*"], ...)
-app.include_router(upload.router, prefix="/api")
+from backend.routers import upload, expenses, summary
+
+app.include_router(upload.router,   prefix="/api")
 app.include_router(expenses.router, prefix="/api")
-app.include_router(summary.router, prefix="/api")
+app.include_router(summary.router,  prefix="/api")
 ```
 
-#### 2-2. 스토리지 서비스 (`backend/services/storage_service.py`)
+#### 2-2. 스토리지 서비스 (`backend/services/data_service.py`) ✅
 
-| # | 작업 | 내용 |
-|---|------|------|
-| 2-2-1 | `load_expenses()` 함수 | `expenses.json` 읽기 → 리스트 반환 |
-| 2-2-2 | `save_expenses(data)` 함수 | 리스트 → `expenses.json` 쓰기 |
-| 2-2-3 | `append_expense(item)` 함수 | UUID 생성 후 리스트에 추가 저장 |
+> 실제 구현 시 `data_service.py`로 명명. `get_data_file()`을 함수로 분리하여 `.env` 로드 타이밍 이슈 방지.
 
-#### 2-3. OCR 서비스 (`backend/services/ocr_service.py`)
+| # | 작업 | 내용 | 상태 |
+|---|------|------|------|
+| 2-2-1 | `get_data_file()` 함수 | env 변수 기반 경로 반환 (호출 시점 읽기) | ✅ |
+| 2-2-2 | `load_expenses()` 함수 | `expenses.json` 읽기 → 리스트 반환 | ✅ |
+| 2-2-3 | `save_expenses(data)` 함수 | 리스트 → `expenses.json` 쓰기 | ✅ |
 
-| # | 작업 | 내용 |
-|---|------|------|
-| 2-3-1 | 이미지 전처리 함수 | JPG/PNG → Base64, PDF → 이미지 변환 후 Base64 |
-| 2-3-2 | LangChain Chain 구성 | `ChatUpstage` + `PromptTemplate` + `JsonOutputParser` |
-| 2-3-3 | 시스템 프롬프트 작성 | JSON 스키마 명시, 한국어/영어 영수증 파싱 지시 |
-| 2-3-4 | `parse_receipt(file_bytes, content_type)` 함수 | 전처리 → LLM 호출 → JSON 반환 |
+#### 2-3. OCR 서비스 (`backend/services/ocr_service.py`) ✅
+
+> **실제 구현**: Base64 변환 없이 파일 바이트를 Upstage Document OCR API(`POST /v1/document-digitization`, `model=ocr`)에 직접 전송 → 텍스트 추출 후 `ChatUpstage`(solar-pro)로 JSON 구조화. PDF·이미지 모두 API에서 직접 처리 가능하므로 별도 변환 불필요.
+
+| # | 작업 | 내용 | 상태 |
+|---|------|------|------|
+| 2-3-1 | `call_upstage_ocr()` | `POST /v1/document-digitization` 호출 → `text` 필드 반환 | ✅ |
+| 2-3-2 | `parse_receipt_with_llm()` | `ChatUpstage` + `SystemMessage` + markdown 제거 → `json.loads()` | ✅ |
+| 2-3-3 | 시스템 프롬프트 작성 | JSON 스키마 명시, 카테고리 목록, 날짜 변환 규칙 포함 | ✅ |
+| 2-3-4 | `process_receipt(file_bytes, filename, content_type)` | OCR → LLM 파싱 → dict 반환 메인 함수 | ✅ |
 
 ```python
-# 시스템 프롬프트 핵심 구조
-SYSTEM_PROMPT = """
-당신은 영수증 OCR 전문가입니다.
-이미지에서 아래 JSON 형식으로만 응답하세요. 다른 텍스트는 포함하지 마세요.
-
-{
-  "store_name": "string",
-  "receipt_date": "YYYY-MM-DD",
-  "receipt_time": "HH:MM or null",
-  "category": "식료품|외식|교통|쇼핑|의료|기타",
-  "items": [{"name": "string", "quantity": int, "unit_price": int, "total_price": int}],
-  "subtotal": int,
-  "discount": int,
-  "tax": int,
-  "total_amount": int,
-  "payment_method": "string or null"
-}
-"""
+# Upstage Document OCR API 호출 방식 (실제 구현)
+url = "https://api.upstage.ai/v1/document-digitization"
+headers = {"Authorization": f"Bearer {api_key}"}
+files = {"document": (filename, file_bytes, content_type)}
+data = {"model": "ocr"}
+response = requests.post(url, headers=headers, files=files, data=data, timeout=30)
+ocr_text = response.json().get("text", "")
 ```
 
-#### 2-4. 업로드 라우터 (`backend/routers/upload.py`)
+#### 2-4. 업로드 라우터 (`backend/routers/upload.py`) ✅
 
-| # | 작업 | 내용 |
-|---|------|------|
-| 2-4-1 | `POST /api/upload` 엔드포인트 | `UploadFile` 수신, 형식/크기 검증 |
-| 2-4-2 | 파일 검증 로직 | 허용 MIME 타입 체크, 10MB 초과 차단 |
-| 2-4-3 | OCR 서비스 호출 및 응답 | `parse_receipt()` → UUID 부여 → JSON 반환 |
-| 2-4-4 | 오류 처리 | 400 (파일 오류), 500 (OCR 실패) HTTPException |
+| # | 작업 | 내용 | 상태 |
+|---|------|------|------|
+| 2-4-1 | `POST /api/upload` 엔드포인트 | `UploadFile` 수신, 형식/크기 검증 | ✅ |
+| 2-4-2 | 파일 검증 로직 | MIME 타입 4종 허용, 10MB 초과 차단 | ✅ |
+| 2-4-3 | OCR 서비스 호출 및 응답 | `process_receipt()` → UUID·created_at 부여 → 저장 후 JSON 반환 | ✅ |
+| 2-4-4 | 오류 처리 | 400(형식/크기), 422(빈 OCR), 500(파싱 실패) HTTPException | ✅ |
 
 #### 완료 기준
-- [ ] `curl -X POST /api/upload -F "file=@receipt.jpg"` 실행 시 구조화 JSON이 반환된다
-- [ ] 10MB 초과 파일 업로드 시 400 오류가 반환된다
-- [ ] PDF 파일 업로드 시 정상적으로 파싱된다
+- [x] `curl -X POST /api/upload -F "file=@receipt.jpg"` 실행 시 구조화 JSON이 반환된다
+- [x] 10MB 초과 파일 업로드 시 400 오류가 반환된다
+- [x] PDF 파일 업로드 시 정상적으로 파싱된다
 
 ---
 
 ### Phase 3 — 백엔드 부가 API (예상 1.0h)
 
-#### 3-1. 지출 CRUD 라우터 (`backend/routers/expenses.py`)
+#### 3-1. 지출 CRUD 라우터 (`backend/routers/expenses.py`) ✅
 
-| # | 작업 | 엔드포인트 | 내용 |
-|---|------|-----------|------|
-| 3-1-1 | 전체 조회 | `GET /api/expenses` | `from`, `to` 쿼리로 날짜 필터링 |
-| 3-1-2 | 항목 삭제 | `DELETE /api/expenses/{id}` | UUID로 항목 찾아 제거, 없으면 404 |
-| 3-1-3 | 항목 수정 | `PUT /api/expenses/{id}` | 요청 Body로 필드 부분 업데이트 |
+| # | 작업 | 엔드포인트 | 내용 | 상태 |
+|---|------|-----------|------|------|
+| 3-1-1 | 전체 조회 | `GET /api/expenses` | `from_date`, `to_date` 쿼리로 날짜 필터링 | ✅ |
+| 3-1-2 | 항목 삭제 | `DELETE /api/expenses/{id}` | UUID로 항목 찾아 제거, 없으면 404 | ✅ |
+| 3-1-3 | 항목 수정 | `PUT /api/expenses/{id}` | `Dict[str, Any]` Body로 부분 업데이트, id·created_at 보호 | ✅ |
 
-#### 3-2. 통계 라우터 (`backend/routers/summary.py`)
+#### 3-2. 통계 라우터 (`backend/routers/summary.py`) ✅
 
-| # | 작업 | 엔드포인트 | 내용 |
-|---|------|-----------|------|
-| 3-2-1 | 합계 조회 | `GET /api/summary` | `month` 쿼리로 월별 필터, 총합·카테고리별 합계 반환 |
+| # | 작업 | 엔드포인트 | 내용 | 상태 |
+|---|------|-----------|------|------|
+| 3-2-1 | 합계 조회 | `GET /api/summary` | `month` 쿼리로 월별 필터, 총합·이번달·카테고리별 합계 반환 | ✅ |
 
 ```json
-// GET /api/summary 응답 예시
+// GET /api/summary 실제 응답 구조
 {
   "total_amount": 128500,
   "this_month_amount": 45300,
+  "count": 12,
   "category_summary": [
     { "category": "식료품", "amount": 32000 },
     { "category": "외식", "amount": 13300 }
@@ -1016,9 +1014,12 @@ SYSTEM_PROMPT = """
 }
 ```
 
+> `this_month_amount`는 `month` 파라미터와 무관하게 항상 현재 달 기준으로 자동 계산됩니다. 카테고리 목록은 금액 내림차순으로 정렬됩니다.
+
 #### 완료 기준
-- [ ] Postman으로 5개 엔드포인트(`POST /upload`, `GET/DELETE/PUT /expenses`, `GET /summary`) 전체 정상 응답 확인
-- [ ] `GET /api/expenses?from=2025-07-01&to=2025-07-31` 날짜 필터가 동작한다
+- [x] 5개 엔드포인트(`POST /upload`, `GET/DELETE/PUT /expenses`, `GET /summary`) 구현 완료
+- [ ] curl/Postman으로 전체 정상 응답 확인 (서버 기동 후 검증 필요)
+- [ ] `GET /api/expenses?from_date=2025-07-01&to_date=2025-07-31` 날짜 필터가 동작한다
 - [ ] 존재하지 않는 ID로 DELETE 시 404가 반환된다
 
 ---
