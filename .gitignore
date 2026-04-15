@@ -38,3 +38,16 @@ frontend/.env.local
 
 # 로그
 *.log
+
+# Claude Code 설정
+.claude/
+
+# Playwright 테스트 아티팩트
+.playwright-mcp/
+
+# 임시 스크린샷
+*.png
+*.jpg
+!images/**
+!frontend/src/assets/**
+!frontend/public/**
